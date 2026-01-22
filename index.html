@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HRSG 4/5 mPro90 Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f7f9; margin: 0; padding: 20px; }
+        .wrapper { max-width: 1100px; margin: auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        
+        /* ENHANCED LARGE CLOCK STYLING */
+        .header-flex { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2980b9; margin-bottom: 25px; padding-bottom: 15px; }
+        #liveClock { 
+            font-size: 2.2rem; 
+            font-weight: 800; 
+            color: #2c3e50; 
+            font-family: 'Courier New', Courier, monospace; 
+            background: #ecf0f1;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 2px solid #bdc3c7;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .form-section { background: #fafafa; padding: 20px; border: 1px solid #e1e8ed; border-radius: 8px; margin-bottom: 30px; }
+        .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+        label { display: block; font-weight: 600; font-size: 11px; color: #34495e; margin-bottom: 4px; text-transform: uppercase; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 5px; box-sizing: border-box; font-size: 13px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; color: #fff; }
+        .btn-save { background: #27ae60; width: 100%; margin-top: 20px; }
+        .btn-edit { background: #2980b9; font-size: 10px; margin-right: 5px; }
+        .btn-del { background: #c0392b; font-size: 10px; }
+        .btn-backup { background: #2c3e50; }
+        .btn-restore { background: #d35400; }
+        .btn-pdf { background: #8e44ad; margin-bottom: 10px; }
+        .search-bar { width: 100%; padding: 12px; border: 2px solid #2980b9; border-radius: 6px; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; border: 1px solid #dee2e6; text-align: left; font-size: 12px; }
+        th { background: #f8f9fa; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 100; }
+        .modal-box { background: #fff; padding: 30px; border-radius: 10px; width: 320px; text-align: center; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="header-flex">
+        <div>
+            <h2 style="margin:0; color:#2980b9;">mPro90 Configuration Console</h2>
+            <p style="margin:0; color:#7f8c8d; font-weight:600;">HRSG 4/5 Maintenance Terminal</p>
+        </div>
+        <div id="liveClock"></div>
+    </div>
+    
+    <div class="form-section">
+        <h3>1. Motor Details</h3>
+        <div class="input-grid">
+            <div><label>1. Feeder Tag*</label><input type="text" id="tag"></div>
+            <div><label>2. Feeder Name*</label><input type="text" id="name"></div>
+            <div><label>3. Cubicle No.*</label><input type="text" id="cub"></div>
+            <div><label>4. Rated Power (kW)</label><input type="number" step="0.01" id="kw"></div>
+            <div><label>5. Full Load Current (Amps)</label><input type="number" step="0.01" id="fla"></div>
+            <div><label>6. Motor Power Factor</label><input type="number" step="0.01" id="pf"></div>
+            <div><label>7. Rated RPM</label><input type="number" id="rpm"></div>
+            <div><label>8. Motor Efficiency (%)</label><input type="number" step="0.01" id="eff"></div>
+            <div>
+                <label>9. CT Selection</label>
+                <select id="ctSelect" onchange="toggleCTInput()">
+                    <option value="INTERNAL">INTERNAL</option>
+                    <option value="EXTERNAL">EXTERNAL</option>
+                </select>
+                <input type="text" id="ctRatio" class="hidden" style="margin-top:5px;" placeholder="Ratio (e.g. 100/1)">
+            </div>
+        </div>
+        
+        <h3 style="margin-top:25px;">2. Protection Setpoints</h3>
+        <div id="protectionGrid" class="input-grid"></div>
+        <button class="btn btn-save" onclick="handleSave()">SAVE RECORD</button>
+    </div>
+
+    <div class="form-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3>3. Database Explorer</h3>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-backup" onclick="backupDB()">💾 Backup All</button>
+                <button class="btn btn-restore" onclick="document.getElementById('restoreFile').click()">📂 Restore Data</button>
+                <input type="file" id="restoreFile" class="hidden" accept=".json" onchange="restoreDB(this)">
+            </div>
+        </div>
+
+        <input type="text" id="feederSearch" class="search-bar" placeholder="🔍 Filter by Tag, Name, or Cubicle..." onkeyup="renderView(this.value)">
+        <button class="btn btn-pdf" onclick="runExport()">📄 Export Selected to PDF</button>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th width="30"><input type="checkbox" id="checkMaster" onclick="toggleSelection(this)"></th>
+                    <th>Feeder Info</th>
+                    <th>Cubicle Details</th>
+                    <th>Last Updated</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="dbBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="authModal" class="modal">
+    <div class="modal-box">
+        <h4 id="authTitle">Security Check</h4>
+        <input type="password" id="authPass" placeholder="Enter Password" style="margin-bottom:20px; text-align:center;">
+        <div style="display:flex; gap:5px;">
+            <button class="btn" style="background:#2980b9; flex:1" onclick="verifyAuth()">Unlock</button>
+            <button class="btn" style="background:#95a5a6; flex:1" onclick="hideAuth()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const PW_EDIT = "AdminEdit@GT7";
+    const PW_DEL = "AdminDelete@GT7";
+    const protParams = ["Overload Pick-Up %", "Overload Characteristic", "Overload Definite Time (s)", "Overload Operating Time (s)", "Short Circuit Pick-Up %", "Earth Fault Pick-Up %", "Earth Fault Trip Time (s)", "Under Current Pick-Up %", "Unbalanced Current Pick-Up %", "Phase Reversal %", "Locked Rotor Pick-Up %", "Phase Loss %", "Stall Rotor Pickup %"];
+
+    let database;
+    let authTargetAction = null, authTargetTag = null;
+
+    // LARGE CLOCK SCRIPT
+    function updateClock() {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('liveClock').innerHTML = `${dateStr} | ${timeStr}`;
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    const req = indexedDB.open("mPro90_Ultimate_DB", 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore("feeders", { keyPath: "tag" });
+    req.onsuccess = e => { database = e.target.result; renderView(); };
+
+    const grid = document.getElementById('protectionGrid');
+    protParams.forEach(p => {
+        const id = p.replace(/[^a-zA-Z]/g, "");
+        grid.innerHTML += `<div><label>${p}</label>
+            <select id="s_${id}" onchange="toggleVal('${id}')"><option value="OFF">OFF</option><option value="ON">ON</option></select>
+            <input type="text" id="v_${id}" class="hidden" style="margin-top:5px;" placeholder="Value">
+        </div>`;
+    });
+
+    function toggleVal(id) { document.getElementById(`v_${id}`).classList.toggle('hidden', document.getElementById(`s_${id}`).value === 'OFF'); }
+    
+    function toggleCTInput() {
+        const sel = document.getElementById('ctSelect').value;
+        document.getElementById('ctRatio').classList.toggle('hidden', sel === 'INTERNAL');
+    }
+
+    function handleSave() {
+        const tag = document.getElementById('tag').value.trim();
+        if(!tag) return alert("Tag Required");
+        const feederData = {
+            tag: tag, name: document.getElementById('name').value,
+            cub: document.getElementById('cub').value, kw: document.getElementById('kw').value,
+            fla: document.getElementById('fla').value, pf: document.getElementById('pf').value,
+            rpm: document.getElementById('rpm').value, eff: document.getElementById('eff').value,
+            ctType: document.getElementById('ctSelect').value,
+            ctRatio: document.getElementById('ctRatio').value,
+            lastUpdate: new Date().toLocaleString(),
+            values: {}
+        };
+        protParams.forEach(p => {
+            const id = p.replace(/[^a-zA-Z]/g, "");
+            feederData.values[id] = { label: p, state: document.getElementById(`s_${id}`).value, data: document.getElementById(`v_${id}`).value || "N/A" };
+        });
+        const tx = database.transaction("feeders", "readwrite");
+        tx.objectStore("feeders").put(feederData).onsuccess = () => { alert("Record Saved."); location.reload(); };
+    }
+
+    function renderView(filter = "") {
+        const body = document.getElementById('dbBody'); body.innerHTML = "";
+        database.transaction("feeders").objectStore("feeders").openCursor().onsuccess = e => {
+            const cursor = e.target.result;
+            if(cursor) {
+                const f = cursor.value;
+                const match = f.tag.toLowerCase().includes(filter.toLowerCase()) || f.name.toLowerCase().includes(filter.toLowerCase()) || f.cub.toLowerCase().includes(filter.toLowerCase());
+                if(match) {
+                    body.innerHTML += `<tr>
+                        <td><input type="checkbox" class="rowSelect" value="${f.tag}"></td>
+                        <td><b>${f.tag}</b><br><small>${f.name}</small></td>
+                        <td>${f.cub}</td>
+                        <td style="color:#7f8c8d">${f.lastUpdate}</td>
+                        <td>
+                            <button class="btn btn-edit" onclick="launchAuth('EDIT', '${f.tag}')">EDIT</button>
+                            <button class="btn btn-del" onclick="launchAuth('DEL', '${f.tag}')">DEL</button>
+                        </td>
+                    </tr>`;
+                }
+                cursor.continue();
+            }
+        };
+    }
+
+    function launchAuth(action, tag) {
+        authTargetAction = action; authTargetTag = tag;
+        document.getElementById('authModal').style.display = 'flex';
+        document.getElementById('authPass').value = "";
+    }
+
+    function verifyAuth() {
+        const input = document.getElementById('authPass').value;
+        if(authTargetAction === 'EDIT' && input === PW_EDIT) {
+            database.transaction("feeders").objectStore("feeders").get(authTargetTag).onsuccess = e => {
+                const f = e.target.result;
+                ['tag','name','cub','kw','fla','pf','rpm','eff'].forEach(field => document.getElementById(field).value = f[field] || "");
+                document.getElementById('ctSelect').value = f.ctType || "INTERNAL";
+                document.getElementById('ctRatio').value = f.ctRatio || "";
+                toggleCTInput();
+                Object.keys(f.values).forEach(id => {
+                    document.getElementById(`s_${id}`).value = f.values[id].state;
+                    document.getElementById(`v_${id}`).value = f.values[id].data;
+                    document.getElementById(`v_${id}`).className = f.values[id].state === 'ON' ? '' : 'hidden';
+                });
+                hideAuth(); window.scrollTo(0,0);
+            };
+        } else if(authTargetAction === 'DEL' && input === PW_DEL) {
+            database.transaction("feeders", "readwrite").objectStore("feeders").delete(authTargetTag).onsuccess = () => { renderView(); hideAuth(); };
+        } else alert("Access Denied");
+    }
+
+    function backupDB() {
+        database.transaction("feeders").objectStore("feeders").getAll().onsuccess = e => {
+            const blob = new Blob([JSON.stringify(e.target.result)], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = `mPro90_Backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        };
+    }
+
+    function restoreDB(input) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            const data = JSON.parse(e.target.result);
+            const tx = database.transaction("feeders", "readwrite");
+            data.forEach(item => tx.objectStore("feeders").put(item));
+            tx.oncomplete = () => { alert("Restore Complete"); location.reload(); };
+        };
+        reader.readAsText(input.files[0]);
+    }
+
+    function runExport() {
+        const selected = Array.from(document.querySelectorAll('.rowSelect:checked')).map(cb => cb.value);
+        if(selected.length === 0) return alert("Select records.");
+        database.transaction("feeders").objectStore("feeders").getAll().onsuccess = e => {
+            const items = e.target.result.filter(f => selected.includes(f.tag));
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            items.forEach((item, idx) => {
+                if(idx > 0) doc.addPage();
+                doc.setFontSize(16); doc.text(`Relay Technical Sheet: ${item.tag}`, 14, 20);
+                doc.autoTable({
+                    startY: 32,
+                    head: [['Detail', 'Value']],
+                    body: [
+                        ['Feeder Name', item.name], ['Cubicle', item.cub], ['Power', item.kw+' kW'],
+                        ['FLA', item.fla+' A'], ['PF', item.pf], ['RPM', item.rpm],
+                        ['Efficiency', item.eff+' %'], ['CT Selection', item.ctType],
+                        ['CT Ratio', item.ctType === 'EXTERNAL' ? item.ctRatio : 'N/A']
+                    ],
+                    theme: 'grid'
+                });
+                doc.autoTable({
+                    startY: doc.lastAutoTable.finalY + 10,
+                    head: [['Protection', 'Status', 'Setting']],
+                    body: Object.values(item.values).map(v => [v.label, v.state, v.data])
+                });
+            });
+            doc.save(`mPro90_Export.pdf`);
+        };
+    }
+
+    function toggleSelection(master) { document.querySelectorAll('.rowSelect').forEach(cb => cb.checked = master.checked); }
+    function hideAuth() { document.getElementById('authModal').style.display = 'none'; }
+</script>
+</body>
+</html>
