@@ -2,103 +2,111 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>HRSG 4/5 mPro90 Management System</title>
+    <title>mPro90 Technical Console v6.9</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
     <style>
         body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f7f9; margin: 0; padding: 20px; }
         .wrapper { max-width: 1100px; margin: auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-        
-        /* ENHANCED LARGE CLOCK STYLING */
         .header-flex { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2980b9; margin-bottom: 25px; padding-bottom: 15px; }
-        #liveClock { 
-            font-size: 2.2rem; 
-            font-weight: 800; 
-            color: #2c3e50; 
-            font-family: 'Courier New', Courier, monospace; 
-            background: #ecf0f1;
-            padding: 10px 20px;
-            border-radius: 8px;
-            border: 2px solid #bdc3c7;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
-        }
-
-        .form-section { background: #fafafa; padding: 20px; border: 1px solid #e1e8ed; border-radius: 8px; margin-bottom: 30px; }
+        #liveClock { font-size: 2.2rem; font-weight: 800; color: #2c3e50; font-family: monospace; background: #ecf0f1; padding: 10px 20px; border-radius: 8px; border: 2px solid #bdc3c7; }
+        .form-section { background: #fafafa; padding: 20px; border: 1px solid #e1e8ed; border-radius: 8px; margin-bottom: 30px; position: relative; }
         .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
         label { display: block; font-weight: 600; font-size: 11px; color: #34495e; margin-bottom: 4px; text-transform: uppercase; }
-        input, select { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 5px; box-sizing: border-box; font-size: 13px; }
-        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; color: #fff; }
-        .btn-save { background: #27ae60; width: 100%; margin-top: 20px; }
-        .btn-edit { background: #2980b9; font-size: 10px; margin-right: 5px; }
-        .btn-del { background: #c0392b; font-size: 10px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 5px; box-sizing: border-box; font-size: 13px; background: #fff; }
+        .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; color: #fff; font-size: 12px; }
+        .btn-save { background: #27ae60; width: 100%; margin-top: 20px; font-size: 14px; }
+        .btn-view { background: #2980b9; margin-right: 5px; }
+        .btn-copy { background: #34495e; margin-right: 5px; }
+        .btn-del { background: #c0392b; }
         .btn-backup { background: #2c3e50; }
         .btn-restore { background: #d35400; }
-        .btn-pdf { background: #8e44ad; margin-bottom: 10px; }
+        .btn-print { background: #16a085; }
+        .btn-back { background: #7f8c8d; padding: 8px 15px; margin-bottom: 15px; display: inline-block; cursor: pointer; border-radius: 4px; }
         .search-bar { width: 100%; padding: 12px; border: 2px solid #2980b9; border-radius: 6px; margin-bottom: 15px; }
-        table { width: 100%; border-collapse: collapse; }
+        table { width: 100%; border-collapse: collapse; background: white; }
         th, td { padding: 10px; border: 1px solid #dee2e6; text-align: left; font-size: 12px; }
-        th { background: #f8f9fa; }
-        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 100; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 1000; }
         .modal-box { background: #fff; padding: 30px; border-radius: 10px; width: 320px; text-align: center; }
         .hidden { display: none; }
+        
+        /* PRINT ENGINE: FIXED INDEPENDENT BORDERS */
+        @media print {
+            @page { margin: 0; size: A4 portrait; }
+            body { background: white; margin: 0; padding: 0; }
+            .no-print, .wrapper, .modal { display: none !important; }
+            #printarea { display: block !important; }
+            .print-page { position: relative; width: 210mm; height: 297mm; page-break-after: always; box-sizing: border-box; padding: 12mm; }
+            .border-box { border: 2.5px solid black; height: 100%; width: 100%; padding: 10mm; box-sizing: border-box; display: flex; flex-direction: column; }
+            .page-number { position: absolute; bottom: 18mm; right: 22mm; font-weight: bold; font-size: 12px; }
+            table { width: 100%; border: 1.5px solid black; margin-bottom: 15px; border-collapse: collapse; }
+            th, td { border: 1px solid black !important; padding: 8px !important; font-size: 11px; }
+            h3 { margin: 10px 0 5px 0; text-decoration: underline; font-size: 14px; }
+        }
     </style>
 </head>
 <body>
 
-<div class="wrapper">
+<div class="wrapper no-print">
     <div class="header-flex">
         <div>
-            <h2 style="margin:0; color:#2980b9;">mPro90 Configuration Console</h2>
-            <p style="margin:0; color:#7f8c8d; font-weight:600;">HRSG 4/5 Maintenance Terminal</p>
+            <h2 style="margin:0; color:#2980b9;">mPro90 Technical Console</h2>
+            <p style="margin:0; color:#7f8c8d; font-weight:600;">Full System: Data, Print & Backup Management</p>
         </div>
         <div id="liveClock"></div>
     </div>
     
-    <div class="form-section">
-        <h3>1. Motor Details</h3>
+    <div class="form-section" id="formContainer">
+        <div id="backBtnContainer" class="hidden">
+            <div class="btn-back" onclick="location.reload()">← BACK TO NEW ENTRY</div>
+        </div>
+        <h3 id="formTitle">1. Motor & Relay Settings</h3>
         <div class="input-grid">
-            <div><label>1. Feeder Tag*</label><input type="text" id="tag"></div>
-            <div><label>2. Feeder Name*</label><input type="text" id="name"></div>
-            <div><label>3. Cubicle No.*</label><input type="text" id="cub"></div>
-            <div><label>4. Rated Power (kW)</label><input type="number" step="0.01" id="kw"></div>
-            <div><label>5. Full Load Current (Amps)</label><input type="number" step="0.01" id="fla"></div>
-            <div><label>6. Motor Power Factor</label><input type="number" step="0.01" id="pf"></div>
-            <div><label>7. Rated RPM</label><input type="number" id="rpm"></div>
-            <div><label>8. Motor Efficiency (%)</label><input type="number" step="0.01" id="eff"></div>
+            <div><label>Feeder Tag*</label><input type="text" id="tag" class="data-field"></div>
+            <div><label>Feeder Name*</label><input type="text" id="name" class="data-field"></div>
+            <div><label>Cubicle No.*</label><input type="text" id="cub" class="data-field"></div>
+            <div><label>Rated Power (kW)</label><input type="number" step="0.01" id="kw" class="data-field"></div>
+            <div><label>Full Load Current (IFL) [A]</label><input type="number" step="0.01" id="fla" class="data-field"></div>
+            <div><label>Motor Power Factor</label><input type="number" step="0.01" id="pf" class="data-field"></div>
+            <div><label>Rated RPM</label><input type="number" id="rpm" class="data-field"></div>
+            <div><label>Motor Efficiency (%)</label><input type="number" step="0.01" id="eff" class="data-field"></div>
+            <div><label>Motor Start Time (Sec)</label><input type="number" id="startTime" class="data-field" value="8"></div>
+            <div><label>Relay Reset Time (Sec)</label><input type="number" id="resetTime" class="data-field" placeholder="OFF"></div>
             <div>
-                <label>9. CT Selection</label>
-                <select id="ctSelect" onchange="toggleCTInput()">
+                <label>CT Selection</label>
+                <select id="ctSelect" onchange="toggleCTInput()" class="data-field">
                     <option value="INTERNAL">INTERNAL</option>
-                    <option value="EXTERNAL">EXTERNAL</option>
+                    <option value="CT1">CT1 (0.2-10A)</option>
+                    <option value="CT2">CT2 (0.8-25A)</option>
+                    <option value="CT3">CT3 (2.0-62.5A)</option>
+                    <option value="CT4">CT4 (4.0-125A)</option>
                 </select>
-                <input type="text" id="ctRatio" class="hidden" style="margin-top:5px;" placeholder="Ratio (e.g. 100/1)">
+                <input type="text" id="ctRatio" class="hidden data-field" style="margin-top:5px;" placeholder="Ratio (e.g. 100/1)">
             </div>
         </div>
-        
-        <h3 style="margin-top:25px;">2. Protection Setpoints</h3>
+        <h3 style="margin-top:25px;">2. Protection Parameters</h3>
         <div id="protectionGrid" class="input-grid"></div>
-        <button class="btn btn-save" onclick="handleSave()">SAVE RECORD</button>
+        <div id="actionButtons"><button class="btn btn-save" onclick="handleSave()">SAVE RECORD</button></div>
     </div>
 
     <div class="form-section">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
             <h3>3. Database Explorer</h3>
             <div style="display:flex; gap:8px;">
-                <button class="btn btn-backup" onclick="backupDB()">💾 Backup All</button>
-                <button class="btn btn-restore" onclick="document.getElementById('restoreFile').click()">📂 Restore Data</button>
-                <input type="file" id="restoreFile" class="hidden" accept=".json" onchange="restoreDB(this)">
+                <button class="btn btn-backup" onclick="exportBackup()">💾 Backup</button>
+                <button class="btn btn-restore" onclick="document.getElementById('importFile').click()">📂 Restore</button>
+                <input type="file" id="importFile" class="hidden" accept=".json" onchange="importBackup(this)">
+                <button class="btn btn-print" onclick="preparePrint()">🖨️ Print Selected</button>
+                <button class="btn btn-del" style="background:#e67e22" onclick="launchAuth('DEL_SELECTED', null)">🗑️ Delete Selected</button>
             </div>
         </div>
-
-        <input type="text" id="feederSearch" class="search-bar" placeholder="🔍 Filter by Tag, Name, or Cubicle..." onkeyup="renderView(this.value)">
-        <button class="btn btn-pdf" onclick="runExport()">📄 Export Selected to PDF</button>
-        
+        <input type="text" id="feederSearch" class="search-bar" placeholder="🔍 Search records..." onkeyup="renderView(this.value)">
         <table>
             <thead>
                 <tr>
                     <th width="30"><input type="checkbox" id="checkMaster" onclick="toggleSelection(this)"></th>
                     <th>Feeder Info</th>
-                    <th>Cubicle Details</th>
+                    <th>Cubicle</th>
                     <th>Last Updated</th>
                     <th>Actions</th>
                 </tr>
@@ -108,7 +116,9 @@
     </div>
 </div>
 
-<div id="authModal" class="modal">
+<div id="printarea" style="display:none;"></div>
+
+<div id="authModal" class="modal no-print">
     <div class="modal-box">
         <h4 id="authTitle">Security Check</h4>
         <input type="password" id="authPass" placeholder="Enter Password" style="margin-bottom:20px; text-align:center;">
@@ -120,19 +130,14 @@
 </div>
 
 <script>
-    const PW_EDIT = "AdminEdit@GT7";
-    const PW_DEL = "AdminDelete@GT7";
+    const PW_EDIT = "AdminEdit@GT7", PW_DEL = "AdminDelete@GT7";
     const protParams = ["Overload Pick-Up %", "Overload Characteristic", "Overload Definite Time (s)", "Overload Operating Time (s)", "Short Circuit Pick-Up %", "Earth Fault Pick-Up %", "Earth Fault Trip Time (s)", "Under Current Pick-Up %", "Unbalanced Current Pick-Up %", "Phase Reversal %", "Locked Rotor Pick-Up %", "Phase Loss %", "Stall Rotor Pickup %"];
 
-    let database;
-    let authTargetAction = null, authTargetTag = null;
+    let database, authTargetAction = null, authTargetTag = null;
 
-    // LARGE CLOCK SCRIPT
     function updateClock() {
         const now = new Date();
-        const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        const timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('liveClock').innerHTML = `${dateStr} | ${timeStr}`;
+        document.getElementById('liveClock').innerHTML = now.toLocaleDateString('en-GB') + " | " + now.toLocaleTimeString('en-GB');
     }
     setInterval(updateClock, 1000); updateClock();
 
@@ -144,37 +149,31 @@
     protParams.forEach(p => {
         const id = p.replace(/[^a-zA-Z]/g, "");
         grid.innerHTML += `<div><label>${p}</label>
-            <select id="s_${id}" onchange="toggleVal('${id}')"><option value="OFF">OFF</option><option value="ON">ON</option></select>
-            <input type="text" id="v_${id}" class="hidden" style="margin-top:5px;" placeholder="Value">
+            <select id="s_${id}" onchange="toggleVal('${id}')" class="data-field"><option value="OFF">OFF</option><option value="ON">ON</option></select>
+            <input type="text" id="v_${id}" class="hidden data-field" style="margin-top:5px;" placeholder="Value">
         </div>`;
     });
 
     function toggleVal(id) { document.getElementById(`v_${id}`).classList.toggle('hidden', document.getElementById(`s_${id}`).value === 'OFF'); }
-    
-    function toggleCTInput() {
-        const sel = document.getElementById('ctSelect').value;
-        document.getElementById('ctRatio').classList.toggle('hidden', sel === 'INTERNAL');
-    }
+    function toggleCTInput() { document.getElementById('ctRatio').classList.toggle('hidden', document.getElementById('ctSelect').value === 'INTERNAL'); }
 
     function handleSave() {
         const tag = document.getElementById('tag').value.trim();
         if(!tag) return alert("Tag Required");
         const feederData = {
-            tag: tag, name: document.getElementById('name').value,
-            cub: document.getElementById('cub').value, kw: document.getElementById('kw').value,
-            fla: document.getElementById('fla').value, pf: document.getElementById('pf').value,
-            rpm: document.getElementById('rpm').value, eff: document.getElementById('eff').value,
-            ctType: document.getElementById('ctSelect').value,
-            ctRatio: document.getElementById('ctRatio').value,
-            lastUpdate: new Date().toLocaleString(),
+            tag: tag, name: document.getElementById('name').value, cub: document.getElementById('cub').value,
+            kw: document.getElementById('kw').value, fla: document.getElementById('fla').value,
+            pf: document.getElementById('pf').value, rpm: document.getElementById('rpm').value,
+            eff: document.getElementById('eff').value, startTime: document.getElementById('startTime').value,
+            resetTime: document.getElementById('resetTime').value, ctType: document.getElementById('ctSelect').value,
+            ctRatio: document.getElementById('ctRatio').value, lastUpdate: new Date().toLocaleString(),
             values: {}
         };
         protParams.forEach(p => {
             const id = p.replace(/[^a-zA-Z]/g, "");
             feederData.values[id] = { label: p, state: document.getElementById(`s_${id}`).value, data: document.getElementById(`v_${id}`).value || "N/A" };
         });
-        const tx = database.transaction("feeders", "readwrite");
-        tx.objectStore("feeders").put(feederData).onsuccess = () => { alert("Record Saved."); location.reload(); };
+        database.transaction("feeders", "readwrite").objectStore("feeders").put(feederData).onsuccess = () => location.reload();
     }
 
     function renderView(filter = "") {
@@ -183,21 +182,47 @@
             const cursor = e.target.result;
             if(cursor) {
                 const f = cursor.value;
-                const match = f.tag.toLowerCase().includes(filter.toLowerCase()) || f.name.toLowerCase().includes(filter.toLowerCase()) || f.cub.toLowerCase().includes(filter.toLowerCase());
-                if(match) {
+                if(f.tag.toLowerCase().includes(filter.toLowerCase()) || f.name.toLowerCase().includes(filter.toLowerCase())) {
                     body.innerHTML += `<tr>
                         <td><input type="checkbox" class="rowSelect" value="${f.tag}"></td>
                         <td><b>${f.tag}</b><br><small>${f.name}</small></td>
                         <td>${f.cub}</td>
                         <td style="color:#7f8c8d">${f.lastUpdate}</td>
                         <td>
-                            <button class="btn btn-edit" onclick="launchAuth('EDIT', '${f.tag}')">EDIT</button>
-                            <button class="btn btn-del" onclick="launchAuth('DEL', '${f.tag}')">DEL</button>
+                            <button class="btn btn-view" onclick="proceedToView('${f.tag}')">VIEW</button>
+                            <button class="btn btn-copy" onclick="launchAuth('COPY', '${f.tag}')">COPY</button>
+                            <button class="btn btn-del" onclick="launchAuth('DEL_SINGLE', '${f.tag}')">DEL</button>
                         </td>
                     </tr>`;
                 }
                 cursor.continue();
             }
+        };
+    }
+
+    function proceedToView(tag, isCopy = false) {
+        database.transaction("feeders").objectStore("feeders").get(tag).onsuccess = e => {
+            const f = e.target.result;
+            ['tag','name','cub','kw','fla','pf','rpm','eff','startTime','resetTime'].forEach(field => document.getElementById(field).value = f[field] || "");
+            document.getElementById('ctSelect').value = f.ctType || "INTERNAL";
+            document.getElementById('ctRatio').value = f.ctRatio || "";
+            toggleCTInput();
+            Object.keys(f.values).forEach(id => {
+                document.getElementById(`s_${id}`).value = f.values[id].state;
+                document.getElementById(`v_${id}`).value = f.values[id].data;
+                document.getElementById(`v_${id}`).className = f.values[id].state === 'ON' ? 'data-field' : 'hidden data-field';
+            });
+            document.getElementById('backBtnContainer').classList.remove('hidden');
+            if(isCopy) {
+                document.getElementById('tag').value = "";
+                document.getElementById('formTitle').innerText = `Copying Data From: ${tag}`;
+                document.querySelectorAll('.data-field').forEach(el => el.disabled = false);
+                document.getElementById('actionButtons').innerHTML = `<button class="btn btn-save" onclick="handleSave()">SAVE AS NEW</button>`;
+            } else {
+                document.querySelectorAll('.data-field').forEach(el => el.disabled = true);
+                document.getElementById('actionButtons').innerHTML = `<button class="btn" style="background:#f39c12; width:100%; margin-top:20px;" onclick="launchAuth('EDIT', '${f.tag}')">EDIT RECORD</button>`;
+            }
+            window.scrollTo(0,0);
         };
     }
 
@@ -209,26 +234,24 @@
 
     function verifyAuth() {
         const input = document.getElementById('authPass').value;
-        if(authTargetAction === 'EDIT' && input === PW_EDIT) {
-            database.transaction("feeders").objectStore("feeders").get(authTargetTag).onsuccess = e => {
-                const f = e.target.result;
-                ['tag','name','cub','kw','fla','pf','rpm','eff'].forEach(field => document.getElementById(field).value = f[field] || "");
-                document.getElementById('ctSelect').value = f.ctType || "INTERNAL";
-                document.getElementById('ctRatio').value = f.ctRatio || "";
-                toggleCTInput();
-                Object.keys(f.values).forEach(id => {
-                    document.getElementById(`s_${id}`).value = f.values[id].state;
-                    document.getElementById(`v_${id}`).value = f.values[id].data;
-                    document.getElementById(`v_${id}`).className = f.values[id].state === 'ON' ? '' : 'hidden';
-                });
-                hideAuth(); window.scrollTo(0,0);
-            };
-        } else if(authTargetAction === 'DEL' && input === PW_DEL) {
-            database.transaction("feeders", "readwrite").objectStore("feeders").delete(authTargetTag).onsuccess = () => { renderView(); hideAuth(); };
-        } else alert("Access Denied");
+        if((authTargetAction === 'EDIT' || authTargetAction === 'COPY') && input === PW_EDIT) {
+            if(authTargetAction === 'EDIT') {
+                document.querySelectorAll('.data-field').forEach(el => el.disabled = false);
+                document.getElementById('tag').disabled = true;
+                document.getElementById('actionButtons').innerHTML = `<button class="btn btn-save" onclick="handleSave()">UPDATE RECORD</button>`;
+            } else proceedToView(authTargetTag, true);
+            hideAuth();
+        } else if(authTargetAction === 'DEL_SINGLE' && input === PW_DEL) {
+            database.transaction("feeders", "readwrite").objectStore("feeders").delete(authTargetTag).onsuccess = () => location.reload();
+        } else if(authTargetAction === 'DEL_SELECTED' && input === PW_DEL) {
+            const selected = Array.from(document.querySelectorAll('.rowSelect:checked')).map(cb => cb.value);
+            const os = database.transaction("feeders", "readwrite").objectStore("feeders");
+            selected.forEach(t => os.delete(t));
+            setTimeout(() => location.reload(), 500);
+        } else alert("Invalid Password");
     }
 
-    function backupDB() {
+    function exportBackup() {
         database.transaction("feeders").objectStore("feeders").getAll().onsuccess = e => {
             const blob = new Blob([JSON.stringify(e.target.result)], {type: "application/json"});
             const url = URL.createObjectURL(blob);
@@ -238,45 +261,55 @@
         };
     }
 
-    function restoreDB(input) {
+    function importBackup(input) {
         const reader = new FileReader();
         reader.onload = e => {
             const data = JSON.parse(e.target.result);
             const tx = database.transaction("feeders", "readwrite");
-            data.forEach(item => tx.objectStore("feeders").put(item));
-            tx.oncomplete = () => { alert("Restore Complete"); location.reload(); };
+            const os = tx.objectStore("feeders");
+            data.forEach(item => os.put(item));
+            tx.oncomplete = () => { alert("Database Restored Successfully!"); renderView(); };
         };
         reader.readAsText(input.files[0]);
     }
 
-    function runExport() {
+    function preparePrint() {
         const selected = Array.from(document.querySelectorAll('.rowSelect:checked')).map(cb => cb.value);
         if(selected.length === 0) return alert("Select records.");
         database.transaction("feeders").objectStore("feeders").getAll().onsuccess = e => {
             const items = e.target.result.filter(f => selected.includes(f.tag));
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            items.forEach((item, idx) => {
-                if(idx > 0) doc.addPage();
-                doc.setFontSize(16); doc.text(`Relay Technical Sheet: ${item.tag}`, 14, 20);
-                doc.autoTable({
-                    startY: 32,
-                    head: [['Detail', 'Value']],
-                    body: [
-                        ['Feeder Name', item.name], ['Cubicle', item.cub], ['Power', item.kw+' kW'],
-                        ['FLA', item.fla+' A'], ['PF', item.pf], ['RPM', item.rpm],
-                        ['Efficiency', item.eff+' %'], ['CT Selection', item.ctType],
-                        ['CT Ratio', item.ctType === 'EXTERNAL' ? item.ctRatio : 'N/A']
-                    ],
-                    theme: 'grid'
-                });
-                doc.autoTable({
-                    startY: doc.lastAutoTable.finalY + 10,
-                    head: [['Protection', 'Status', 'Setting']],
-                    body: Object.values(item.values).map(v => [v.label, v.state, v.data])
-                });
+            let html = "";
+            items.forEach((item, index) => {
+                html += `
+                <div class="print-page">
+                    <div class="border-box">
+                        <h2 style="text-align:center; border-bottom:2px solid black; margin-bottom:15px; padding-bottom:5px;">mPRO-90 PROTECTION RECORD</h2>
+                        <table style="border:none; margin-bottom:10px;">
+                            <tr><td><b>FEEDER TAG:</b> ${item.tag}</td><td align="right"><b>DATE:</b> ${item.lastUpdate}</td></tr>
+                            <tr><td><b>FEEDER NAME:</b> ${item.name}</td><td align="right"><b>CUBICLE:</b> ${item.cub}</td></tr>
+                        </table>
+                        <h3>1. Motor Technical Data</h3>
+                        <table>
+                            <tr><td><b>Rated Power:</b></td><td>${item.kw} kW</td><td><b>Full Load Current:</b></td><td>${item.fla} A</td></tr>
+                            <tr><td><b>Power Factor:</b></td><td>${item.pf}</td><td><b>Rated RPM:</b></td><td>${item.rpm}</td></tr>
+                            <tr><td><b>Efficiency:</b></td><td>${item.eff} %</td><td><b>Start Time:</b></td><td>${item.startTime} s</td></tr>
+                            <tr><td><b>Reset Time:</b></td><td>${item.resetTime || 'OFF'}</td><td><b>CT Selection:</b></td><td>${item.ctType} ${item.ctRatio ? '('+item.ctRatio+')' : ''}</td></tr>
+                        </table>
+                        <h3>2. Relay Protection Parameters</h3>
+                        <table>
+                            <thead><tr style="background:#f2f2f2"><th>Protection Type</th><th>State</th><th>Setting Value</th></tr></thead>
+                            <tbody>${Object.values(item.values).map(v => `<tr><td>${v.label}</td><td>${v.state}</td><td>${v.data}</td></tr>`).join('')}</tbody>
+                        </table>
+                        <div style="margin-top:auto; display:flex; justify-content:space-between; padding-top:20px;">
+                             <p><b>Checked by:</b> _________________</p>
+                             <p><b>Approved by:</b> _________________</p>
+                        </div>
+                        <div class="page-number">Page ${index + 1} of ${items.length}</div>
+                    </div>
+                </div>`;
             });
-            doc.save(`mPro90_Export.pdf`);
+            document.getElementById('printarea').innerHTML = html;
+            window.print();
         };
     }
 
